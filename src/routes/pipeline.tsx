@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { PLATFORM_COLORS, PLATFORM_LABELS, toPlatform } from "@/lib/platforms";
 import { useEffect, useMemo, useState } from "react";
 import { Calendar, ChevronDown, ChevronUp } from "lucide-react";
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
@@ -24,6 +25,7 @@ interface PipelineLead {
   name: string | null;
   number: string | null;
   kit: string | null;
+  plataforma: string | null;
   status: string | null;
   Event: string | null;
   created_at: string;
@@ -100,7 +102,7 @@ function PipelinePage() {
         const rows = await fetchAllPaged<PipelineLead>((fromIdx, toIdx) => {
           let q = supabase
             .from(CRM_TABLE)
-            .select('id, name, number, kit, status, "Event", created_at')
+            .select('id, name, number, kit, plataforma, status, "Event", created_at')
             .not("status", "is", null)
             .neq("status", "")
             .neq("Event", "order_paid")
@@ -158,6 +160,7 @@ function PipelinePage() {
               name: row.name ?? null,
               number: row.number ?? null,
               kit: row.kit ?? null,
+              plataforma: row.plataforma ?? null,
               status: row.status,
               Event: row.Event ?? null,
               created_at: row.created_at,
@@ -391,6 +394,8 @@ function PipelineFilters({
 function LeadCard({ lead }: { lead: PipelineLead }) {
   const cfg = lead.Event ? PIPELINE_EVENT_CONFIG[lead.Event] : undefined;
   const kitColor = lead.kit ? KIT_COLORS[lead.kit] : undefined;
+  const plataforma = toPlatform(lead.plataforma);
+  const plataformaColor = PLATFORM_COLORS[plataforma];
   return (
     <div className="rounded-lg bg-[#101010] border border-[#1a1a1a] p-3 hover:border-[#2a2a2a] transition-colors">
       {cfg && (
@@ -415,16 +420,22 @@ function LeadCard({ lead }: { lead: PipelineLead }) {
       <div className="text-[11px] text-[#555] mt-0.5">
         {formatDatePtBR(lead.created_at)}
       </div>
-      {kitColor && (
-        <div className="mt-2">
+      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+        {kitColor && (
           <span
             className="inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-medium truncate max-w-full"
             style={{ backgroundColor: kitColor.bg, color: kitColor.text }}
           >
             {lead.kit}
           </span>
-        </div>
-      )}
+        )}
+        <span
+          className="inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-medium"
+          style={{ backgroundColor: plataformaColor.bg, color: plataformaColor.text }}
+        >
+          {PLATFORM_LABELS[plataforma]}
+        </span>
+      </div>
     </div>
   );
 }

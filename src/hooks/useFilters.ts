@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { todayStr, daysAgoStr, firstOfMonthStr } from '@/lib/dates'
+import { PlatformFilter } from '@/lib/platforms'
 
 export type RangeKey = 'hoje' | 'ontem' | '7d' | 'mes' | 'custom'
 
@@ -9,8 +10,10 @@ interface FiltersState {
   dateFrom: string
   dateTo: string
   kit: KitFilter
+  platform: PlatformFilter
   activeRange: RangeKey
   setKit: (v: KitFilter) => void
+  setPlatform: (v: PlatformFilter) => void
   setRange: (key: Exclude<RangeKey, 'custom'>) => void
   applyCustom: (from: string, to: string) => void
 }
@@ -19,9 +22,11 @@ export const useFilters = create<FiltersState>((set) => ({
   dateFrom: firstOfMonthStr(),
   dateTo: todayStr(),
   kit: 'Todos',
+  platform: 'Todas',
   activeRange: 'mes',
 
   setKit: (v) => set({ kit: v }),
+  setPlatform: (v) => set({ platform: v }),
 
   applyCustom: (from, to) =>
     set({

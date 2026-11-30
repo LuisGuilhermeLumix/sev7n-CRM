@@ -5,6 +5,17 @@ export interface BreakdownItem {
   label: string;
   value: ReactNode;
   color: string;
+  /** Rótulo curto usado quando a linha fica em meia largura (metade de um gateway). */
+  shortLabel?: string;
+  /** Sigla (AC / GP / RC) usada quando a metade fica estreita demais até para o rótulo curto. */
+  code?: string;
+}
+
+/** Uma metade do card: o total de um gateway e, se houver, o detalhamento dele. */
+export interface SplitHalf {
+  label: string;
+  value: ReactNode;
+  breakdown?: BreakdownItem[];
 }
 
 interface MetricCardProps {
@@ -17,6 +28,8 @@ interface MetricCardProps {
   editable?: boolean;
   onEdit?: () => void;
   breakdown?: BreakdownItem[];
+  /** Quando informado, o rodapé vira duas metades (ex.: Payt | Kirvano) no lugar do detalhamento único. */
+  split?: SplitHalf[];
 }
 
 export function MetricCard({
@@ -29,6 +42,7 @@ export function MetricCard({
   editable,
   onEdit,
   breakdown,
+  split,
 }: MetricCardProps) {
   const valueClass =
     variant === "brand"
@@ -93,7 +107,52 @@ export function MetricCard({
             {value}
           </div>
           {subInfo && <div className="mt-2 text-xs text-[#555]">{subInfo}</div>}
-          {breakdown && breakdown.length > 0 && (
+          {split && split.length > 0 && (
+            <div className="mt-4 pt-3 border-t border-[#1a1a1a] grid grid-cols-2 divide-x divide-[#1a1a1a]">
+              {split.map((half, i) => (
+                <div key={half.label} className={`@container min-w-0 ${i === 0 ? "pr-3" : "pl-3"}`}>
+                  <div className="text-[10px] font-semibold uppercase tracking-[0.1em] text-[#666]">
+                    {half.label}
+                  </div>
+                  <div
+                    className={`mt-0.5 text-[13px] @min-[120px]:text-[15px] font-semibold leading-tight tabular-nums whitespace-nowrap ${valueClass}`}
+                  >
+                    {half.value}
+                  </div>
+                  {half.breakdown && half.breakdown.length > 0 && (
+                    <div className="mt-2 space-y-1">
+                      {half.breakdown.map((item, j) => (
+                        <div
+                          key={j}
+                          title={item.label}
+                          className="flex items-center justify-between gap-1.5 text-[11px]"
+                        >
+                          <span className="flex items-center gap-1.5 text-[#888] min-w-0">
+                            <span
+                              className="inline-block h-1.5 w-1.5 rounded-full flex-shrink-0"
+                              style={{ background: item.color }}
+                            />
+                            {/* 3 tamanhos conforme a largura da metade: sigla, rótulo curto, rótulo completo */}
+                            <span className={`@min-[120px]:hidden ${item.code ? "flex-shrink-0" : "truncate"}`}>
+                              {item.code ?? item.shortLabel ?? item.label}
+                            </span>
+                            <span className="truncate hidden @min-[120px]:inline @min-[150px]:hidden">
+                              {item.shortLabel ?? item.label}
+                            </span>
+                            <span className="truncate hidden @min-[150px]:inline">{item.label}</span>
+                          </span>
+                          <span className="text-[#ccc] font-medium tabular-nums flex-shrink-0">
+                            {item.value}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+          {!(split && split.length > 0) && breakdown && breakdown.length > 0 && (
             <div className="mt-4 pt-3 border-t border-[#1a1a1a] space-y-1.5">
               {breakdown.map((item, i) => (
                 <div key={i} className="flex items-center justify-between text-[11px]">

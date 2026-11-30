@@ -1,6 +1,7 @@
 import { Calendar, ChevronDown, ChevronUp, SlidersHorizontal } from "lucide-react";
 import { useState } from "react";
 import { useFilters, KitFilter } from "@/hooks/useFilters";
+import { PlatformFilter } from "@/lib/platforms";
 
 interface PageHeaderProps {
   title: string;
@@ -21,18 +22,28 @@ const KIT_OPTIONS: { value: KitFilter; label: string }[] = [
   { value: 'Kit 3', label: 'Kit 3 — R$ 297' },
 ];
 
+const PLATFORM_OPTIONS: { value: PlatformFilter; label: string }[] = [
+  { value: 'Todas', label: 'Todas' },
+  { value: 'payt', label: 'Payt' },
+  { value: 'kirvano', label: 'Kirvano' },
+];
+
 export function PageHeader({ title, showFilters = true }: PageHeaderProps) {
   const {
     dateFrom,
     dateTo,
     kit,
+    platform,
     activeRange,
     setKit,
+    setPlatform,
     setRange,
     applyCustom,
   } = useFilters();
 
   const [kitOpen, setKitOpen] = useState(false);
+  const [platformOpen, setPlatformOpen] = useState(false);
+  const currentPlatformLabel = PLATFORM_OPTIONS.find((o) => o.value === platform)?.label ?? platform;
   const currentKitLabel = KIT_OPTIONS.find((o) => o.value === kit)?.label ?? kit;
   const [customOpen, setCustomOpen] = useState(false);
   const [customFrom, setCustomFrom] = useState(dateFrom);
@@ -113,7 +124,40 @@ export function PageHeader({ title, showFilters = true }: PageHeaderProps) {
 
       <div className="relative">
         <button
-          onClick={() => setKitOpen((v) => !v)}
+          onClick={() => {
+            setPlatformOpen((v) => !v);
+            setKitOpen(false);
+          }}
+          className="h-9 flex items-center gap-2 px-3.5 rounded-lg bg-[#111] border border-[#222] text-[#ccc] text-sm hover:border-[#2a2a2a] transition-colors"
+        >
+          <span className="text-[#666] text-xs">Plataforma:</span>
+          <span className="text-xs max-w-[140px] truncate">{currentPlatformLabel}</span>
+          <ChevronDown size={12} className="text-[#666]" />
+        </button>
+        {platformOpen && (
+          <div className="absolute right-0 mt-1.5 w-44 rounded-lg bg-[#0f0f0f] border border-[#1e1e1e] py-1 shadow-lg z-50">
+            {PLATFORM_OPTIONS.map((o) => (
+              <button
+                key={o.value}
+                onClick={() => {
+                  setPlatform(o.value);
+                  setPlatformOpen(false);
+                }}
+                className="w-full text-left px-3 py-1.5 text-sm text-[#ccc] hover:bg-[#161616] transition-colors truncate"
+              >
+                {o.label}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="relative">
+        <button
+          onClick={() => {
+            setKitOpen((v) => !v);
+            setPlatformOpen(false);
+          }}
           className="h-9 flex items-center gap-2 px-3.5 rounded-lg bg-[#111] border border-[#222] text-[#ccc] text-sm hover:border-[#2a2a2a] transition-colors"
         >
           <span className="text-[#666] text-xs">Kit:</span>

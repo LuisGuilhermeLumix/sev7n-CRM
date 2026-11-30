@@ -3,6 +3,7 @@ import { supabase } from '@/lib/supabase'
 import { useFilters } from './useFilters'
 import { startOfDayUTC, endOfDayUTC } from '@/lib/dates'
 import { CRM_TABLE } from '@/lib/tables'
+import { Platform, toPlatform } from '@/lib/platforms'
 
 export interface LeadRow {
   id: string
@@ -11,6 +12,7 @@ export interface LeadRow {
   number: string
   email: string
   kit: string
+  plataforma: Platform
   utm_source: string
   recoveredValue: number
 }
@@ -29,7 +31,7 @@ function parseNum(val: any): number {
 }
 
 export function useLeads(search: string, page: number) {
-  const { dateFrom, dateTo, kit } = useFilters()
+  const { dateFrom, dateTo, kit, platform } = useFilters()
   const [rows, setRows] = useState<LeadRow[]>([])
   const [totalPages, setTotalPages] = useState(1)
   const [loading, setLoading] = useState(true)
@@ -43,7 +45,7 @@ export function useLeads(search: string, page: number) {
 
         let q = supabase
           .from(CRM_TABLE)
-          .select('id, created_at, name, number, email, kit, utm_source, "($)"')
+          .select('id, created_at, name, number, email, kit, plataforma, utm_source, "($)"')
           .gte('created_at', from)
           .lte('created_at', to)
           .eq('Event', 'order_paid')
@@ -53,6 +55,7 @@ export function useLeads(search: string, page: number) {
           .limit(200)
 
         if (kit !== 'Todos') q = q.eq('kit', kit)
+        if (platform !== 'Todas') q = q.eq('plataforma', platform)
         if (search) {
           q = q.or(
             `email.ilike.%${search}%,name.ilike.%${search}%,number.ilike.%${search}%`,
@@ -74,6 +77,7 @@ export function useLeads(search: string, page: number) {
             number: r.number ?? '—',
             email: r.email ?? '—',
             kit: r.kit ?? '—',
+            plataforma: toPlatform(r.plataforma),
             utm_source: r.utm_source ?? '',
             recoveredValue: parseNum(r['($)']),
           }))
@@ -87,7 +91,7 @@ export function useLeads(search: string, page: number) {
       }
     }
     load()
-  }, [dateFrom, dateTo, search, page, kit])
+  }, [dateFrom, dateTo, search, page, kit, platform])
 
   return { rows, totalPages, loading }
 }

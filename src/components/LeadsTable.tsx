@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, Inbox, Search } from "lucide-react";
 import { useLeads, LeadRow } from "@/hooks/useLeads";
 import { formatCurrency, formatDateLong } from "@/lib/format";
 import { ORIGIN_COLORS, ORIGIN_LABELS, getLeadOrigin } from "@/lib/events";
+import { Platform, PLATFORM_COLORS, PLATFORM_LABELS } from "@/lib/platforms";
 
 export function LeadsTable() {
   const [search, setSearch] = useState("");
@@ -10,7 +11,7 @@ export function LeadsTable() {
 
   const { rows: pageData, totalPages, loading } = useLeads(search, page);
 
-  const headers = ["Data", "Nome", "Telefone", "Email", "Kit", "Canal", "Valor"];
+  const headers = ["Data", "Nome", "Telefone", "Email", "Kit", "Plataforma", "Canal", "Valor"];
   const colCount = headers.length;
 
   return (
@@ -97,7 +98,10 @@ export function LeadsTable() {
               </div>
               <div className="text-xs text-[#888] font-mono truncate">{lead.number}</div>
               <div className="text-xs text-[#888] truncate">{lead.email}</div>
-              <div className="text-xs text-[#666] truncate">{lead.kit}</div>
+              <div className="flex items-center gap-2 text-xs text-[#666]">
+                <span className="truncate">{lead.kit}</span>
+                <PlatformBadge platform={lead.plataforma} />
+              </div>
               <div className="flex items-center justify-between pt-1">
                 <span className="text-[11px] text-[#555]">{formatDateLong(lead.date)}</span>
                 <span className="text-[13px] font-semibold text-white">
@@ -140,6 +144,9 @@ function LeadRowItem({ lead }: { lead: LeadRow }) {
       <td className="px-4 py-3.5 text-[#aaa] font-mono text-xs">{lead.number}</td>
       <td className="px-4 py-3.5 text-[#ddd]">{lead.email}</td>
       <td className="px-4 py-3.5 text-[#aaa]">{lead.kit}</td>
+      <td className="px-4 py-3.5">
+        <PlatformBadge platform={lead.plataforma} />
+      </td>
       <td className="px-4 py-3.5">
         <OriginBadge utm_source={lead.utm_source} />
       </td>
@@ -194,5 +201,17 @@ function PageBtn({
     >
       {children}
     </button>
+  );
+}
+
+function PlatformBadge({ platform }: { platform: Platform }) {
+  const c = PLATFORM_COLORS[platform];
+  return (
+    <span
+      className="inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-medium whitespace-nowrap"
+      style={{ backgroundColor: c.bg, color: c.text }}
+    >
+      {PLATFORM_LABELS[platform]}
+    </span>
   );
 }

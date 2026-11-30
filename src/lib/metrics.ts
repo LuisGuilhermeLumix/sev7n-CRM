@@ -6,6 +6,7 @@ import {
   getLeadOrigin,
   isWppSource,
 } from './events'
+import { PLATFORMS, Platform, toPlatform } from './platforms'
 
 export const COMMISSION_RATE = 0.20
 
@@ -17,6 +18,7 @@ export interface CRMRow {
   product?: string | null
   kit?: string | null
   upsell?: boolean | null
+  plataforma?: string | null
   Event?: string | null
   utm_source?: string | null
   '($)'?: string | number | null
@@ -219,4 +221,64 @@ export function calcSomaTotalOrderPaid(rows: CRMRow[]): number {
 
 export function calcComissaoLumix(valorWpp: number): number {
   return valorWpp * COMMISSION_RATE
+}
+
+// ─── Todas as métricas do dashboard a partir das linhas do período ────
+
+export interface DashboardMetrics {
+  leadsTotal: number
+  leadsBreakdown: EventBreakdown
+  taxaResposta: ResponseRate
+  vendasWpp: WppCount
+  taxaConversao: ConversionRate
+  ticketMedio: WppMoney
+  valorRecuperado: WppMoney
+  somaTotalOrderPaid: number
+  faturamentoFront: number
+  faturamentoFrontPct: number
+  faturamentoFrontBreakdownPct: OriginBreakdown
+  comissaoLumix: number
+}
+
+export function computeDashboardMetrics(rows: CRMRow[]): DashboardMetrics {
+  const leadsBreakdown = calcLeadsBreakdown(rows)
+  const leadsTotal = calcLeadsTotal(leadsBreakdown)
+  const taxaResposta = calcResponseRate(rows)
+  const vendasWpp = calcVendasWpp(rows)
+  const taxaConversao = calcConversionRate(vendasWpp, leadsBreakdown)
+  const ticketMedio = calcTicketMedioWpp(rows)
+  const valorRecuperado = calcValorRecuperadoWpp(rows)
+  const somaTotalOrderPaid = calcSomaTotalOrderPaid(rows)
+  const faturamentoFront = Math.max(0, somaTotalOrderPaid - valorRecuperado.total)
+  const pct = (v: number) => (somaTotalOrderPaid ? (v / somaTotalOrderPaid) * 100 : 0)
+  return {
+    leadsTotal,
+    leadsBreakdown,
+    taxaResposta,
+    vendasWpp,
+    taxaConversao,
+    ticketMedio,
+    valorRecuperado,
+    somaTotalOrderPaid,
+    faturamentoFront,
+    faturamentoFrontPct: pct(valorRecuperado.total),
+    faturamentoFrontBreakdownPct: {
+      AC: pct(valorRecuperado.breakdown.AC),
+      GP: pct(valorRecuperado.breakdown.GP),
+      RC: pct(valorRecuperado.breakdown.RC),
+    },
+    comissaoLumix: calcComissaoLumix(valorRecuperado.total),
+  }
+}
+
+// ─── As mesmas métricas separadas por gateway (Payt x Kirvano) ────────
+
+export type MetricsByPlatform = Record<Platform, DashboardMetrics>
+
+export function computeMetricsByPlatform(rows: CRMRow[]): MetricsByPlatform {
+  const out = {} as MetricsByPlatform
+  for (const p of PLATFORMS) {
+    out[p] = computeDashboardMetrics(rows.filter((r) => toPlatform(r.plataforma) === p))
+  }
+  return out
 }

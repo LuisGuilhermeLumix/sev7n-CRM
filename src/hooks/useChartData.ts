@@ -21,7 +21,7 @@ function emptyPoint(date: string): ChartPoint {
 }
 
 export function useChartData() {
-  const { dateFrom, dateTo, kit } = useFilters()
+  const { dateFrom, dateTo, kit, platform } = useFilters()
   const [data, setData] = useState<ChartPoint[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -42,6 +42,7 @@ export function useChartData() {
               .order('created_at', { ascending: true })
 
             if (kit !== 'Todos') q = q.eq('kit', kit)
+            if (platform !== 'Todas') q = q.eq('plataforma', platform)
 
             return q.range(fromIdx, toIdx)
           },
@@ -74,7 +75,7 @@ export function useChartData() {
       }
     }
     load()
-  }, [dateFrom, dateTo, kit])
+  }, [dateFrom, dateTo, kit, platform])
 
   return { data, loading }
 }
